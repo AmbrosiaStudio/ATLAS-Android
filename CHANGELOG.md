@@ -1,4 +1,6 @@
-# PageNest Changelog
+# ATLAS Changelog
+
+ATLAS was previously named PageNest. Historical release entries retain their original product naming for accuracy.
 
 All notable releases, features, engine upgrades, and bug fixes from **v1.0** through **v6.0** (`ir.pagenest.mrambrosia`).
 
