@@ -53,3 +53,8 @@ gradle :app:assembleDebug
 # Run unit and Robolectric tests
 gradle :app:testDebugUnitTest
 ```
+
+## Upgrade and data safety
+
+The published application ID (`atlas.mrmabrosia.ir`), Room database filename (`pagenest.db`), and existing Room migration chain are intentionally preserved. Do not rename the database file or change the application ID as part of branding cleanup: either change can make existing installs or local libraries appear to be a different app. The internal `com.example` namespace and historical PageNest class names are legacy implementation details and are not user-facing; migrate them only in a dedicated, fully tested refactor.
+
