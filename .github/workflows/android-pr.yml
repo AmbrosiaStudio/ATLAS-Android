@@ -42,5 +42,17 @@ jobs:
       - name: Run unit tests
         run: gradle --no-daemon :app:testDebugUnitTest
 
+      # The app intentionally uses a custom debug signing config. Generate an
+      # ephemeral CI-only key; never use this key for release or distribution.
+      - name: Create ephemeral debug keystore
+        run: |
+          keytool -genkeypair -v \\
+            -keystore debug.keystore \\
+            -storepass android \\
+            -alias androiddebugkey \\
+            -keypass android \\
+            -keyalg RSA -keysize 2048 -validity 10000 \\
+            -dname "CN=Android Debug,O=Android,C=US"
+
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
