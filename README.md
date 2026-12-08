@@ -51,7 +51,7 @@ All 4 Glance widgets follow the unified ATLAS Swiss Monochrome design (supportin
 gradle :app:assembleDebug
 
 # Run unit and Robolectric tests
-./gradlew :app:testDebugUnitTest
+gradle :app:testDebugUnitTest
 ```
 
 ## Upgrade and data safety
