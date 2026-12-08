@@ -48,7 +48,7 @@ All 4 Glance widgets follow the unified ATLAS Swiss Monochrome design (supportin
 
 ```bash
 # Compile debug APK
-./gradlew :app:assembleDebug
+gradle :app:assembleDebug
 
 # Run unit and Robolectric tests
 ./gradlew :app:testDebugUnitTest
