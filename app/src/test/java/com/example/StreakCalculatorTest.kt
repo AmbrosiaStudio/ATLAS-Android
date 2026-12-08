@@ -5,8 +5,8 @@ import com.example.model.StreakCalculator
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
-import kotlin.test.Test
-import kotlin.test.assertEquals
+import org.junit.Assert.assertEquals
+import org.junit.Test
 
 class StreakCalculatorTest {
   private val formatter = SimpleDateFormat("yyyy-MM-dd", Locale.US)
