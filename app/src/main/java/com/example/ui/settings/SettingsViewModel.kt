@@ -160,6 +160,11 @@ class SettingsViewModel(
     viewModelScope.launch { readerRepository.updateSettings { it.copy(doubleTapBookmarkEnabled = enabled) } }
   }
 
+  fun setDailyGoalMinutes(minutes: Int) {
+    val safe = minutes.coerceIn(5, 240)
+    viewModelScope.launch { readerRepository.setDailyGoalMinutes(safe) }
+  }
+
   fun setStreakReminderEnabled(enabled: Boolean) {
     viewModelScope.launch {
       val current = uiState.value.settings
