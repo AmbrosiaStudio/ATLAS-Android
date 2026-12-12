@@ -274,14 +274,12 @@ fun SwissAtlasMainShell(
         }
 
         composable(SwissNavTab.PROFILE.route) {
-          SwissProfileScreen(
-            settingsUiState = settingsUiState,
-            libraryUiState = libraryUiState,
-            settingsViewModel = settingsViewModel,
+          SettingsScreen(
+            viewModel = settingsViewModel,
+            onNavigateBack = { selectBottomTab(SwissNavTab.HOME) },
             onOpenStats = { navController.navigate("stats") { launchSingleTop = true } },
             onOpenStudio = { navController.navigate(ROUTE_WRITER_STUDIO) { launchSingleTop = true } },
             onOpenCatalog = { navController.navigate(ROUTE_CATALOG) { launchSingleTop = true } },
-            onOpenAdvancedSettings = { navController.navigate(ROUTE_SETTINGS) { launchSingleTop = true } },
           )
         }
 
@@ -474,6 +472,9 @@ fun SwissAtlasMainShell(
           SettingsScreen(
             viewModel = settingsViewModel,
             onNavigateBack = { navController.popBackStack() },
+            onOpenStats = { navController.navigate("stats") { launchSingleTop = true } },
+            onOpenStudio = { navController.navigate(ROUTE_WRITER_STUDIO) { launchSingleTop = true } },
+            onOpenCatalog = { navController.navigate(ROUTE_CATALOG) { launchSingleTop = true } },
           )
         }
       }
