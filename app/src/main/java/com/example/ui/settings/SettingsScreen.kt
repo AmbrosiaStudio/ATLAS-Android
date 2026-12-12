@@ -236,7 +236,7 @@ fun SettingsScreen(
               verticalAlignment = Alignment.CenterVertically,
             ) {
               Surface(
-                shape = CircleShape,
+                shape = RoundedCornerShape(8.dp),
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.size(42.dp),
@@ -283,10 +283,10 @@ fun SettingsScreen(
           tabs.forEachIndexed { index, label ->
             val selected = selectedSettingsTab == index
             Surface(
-              shape = CircleShape,
+              shape = RoundedCornerShape(8.dp),
               color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
               border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
-              modifier = Modifier.clip(CircleShape).clickable {
+              modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable {
                 selectedSettingsTab = index
                 scope.launch { settingsListState.animateScrollToItem(targetItems[index]) }
               }.testTag("settings_tab_$index"),
@@ -311,7 +311,7 @@ fun SettingsScreen(
           // Brand Identity Hero Card
           item {
             Surface(
-              shape = RoundedCornerShape(24.dp),
+              shape = RoundedCornerShape(14.dp),
               color = MaterialTheme.colorScheme.surface,
               border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
               shadowElevation = 1.dp,
@@ -344,7 +344,7 @@ fun SettingsScreen(
                       color = MaterialTheme.colorScheme.onSurface,
                     )
                     Surface(
-                      shape = CircleShape,
+                      shape = RoundedCornerShape(8.dp),
                       color = MaterialTheme.colorScheme.primaryContainer,
                     ) {
                       Text(
@@ -364,7 +364,7 @@ fun SettingsScreen(
                 }
                 OutlinedButton(
                   onClick = { showChangelogDialog = true },
-                  shape = CircleShape,
+                  shape = RoundedCornerShape(8.dp),
                   colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
                   border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
                   contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
@@ -431,7 +431,7 @@ fun SettingsScreen(
 
                 AtlasHairlineDivider()
 
-                // Default Reading Theme — Circular Swatch Bar (matching ATLAS Reader Control Center)
+                // Six calm reading palettes with real text previews, not just color dots.
                 Row(
                   modifier = Modifier.fillMaxWidth(),
                   horizontalArrangement = Arrangement.SpaceBetween,
@@ -444,7 +444,7 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                   )
                   Surface(
-                    shape = CircleShape,
+                    shape = RoundedCornerShape(8.dp),
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
                   ) {
                     Text(
@@ -452,69 +452,69 @@ fun SettingsScreen(
                       style = MaterialTheme.typography.labelSmall,
                       fontWeight = FontWeight.SemiBold,
                       color = MaterialTheme.colorScheme.onPrimaryContainer,
-                      modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                      modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                     )
                   }
                 }
-
-                Surface(
-                  shape = CircleShape,
-                  color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
-                  border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                  modifier = Modifier.fillMaxWidth(),
-                ) {
-                  Row(
-                    modifier =
-                      Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically,
-                  ) {
-                    ReadingThemeMode.entries.forEach { mode ->
-                      val mp = mode.toPalette()
-                      val selected = uiState.settings.themeMode == mode
-                      Box(
-                        modifier =
-                          Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(mp.background)
-                            .border(
-                              width = if (selected) 2.5.dp else 1.2.dp,
-                              color = if (selected) MaterialTheme.colorScheme.primary else mp.dockBorder,
-                              shape = CircleShape,
-                            )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                  ReadingThemeMode.entries.chunked(3).forEach { themeRow ->
+                    Row(
+                      modifier = Modifier.fillMaxWidth(),
+                      horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                      themeRow.forEach { mode ->
+                        val palette = mode.toPalette()
+                        val selected = uiState.settings.themeMode == mode
+                        Surface(
+                          shape = RoundedCornerShape(10.dp),
+                          color = palette.background,
+                          border = BorderStroke(
+                            width = if (selected) 2.dp else 1.dp,
+                            color = if (selected) MaterialTheme.colorScheme.primary else palette.dockBorder,
+                          ),
+                          modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
                             .clickable { viewModel.setThemeMode(mode) }
                             .testTag("settings_theme_${mode.name.lowercase()}"),
-                        contentAlignment = Alignment.Center,
-                      ) {
-                        if (selected) {
-                          Box(
-                            modifier =
-                              Modifier
-                                .size(18.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary),
-                            contentAlignment = Alignment.Center,
+                        ) {
+                          Column(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp),
                           ) {
-                            Icon(
-                              imageVector = Icons.Rounded.Check,
-                              contentDescription = if (isFa) mode.faLabel else mode.label,
-                              tint = MaterialTheme.colorScheme.onPrimary,
-                              modifier = Modifier.size(12.dp),
+                            Row(
+                              modifier = Modifier.fillMaxWidth(),
+                              horizontalArrangement = Arrangement.SpaceBetween,
+                              verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                              Text(
+                                text = "Aa",
+                                fontFamily = LiterataFontFamily,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = palette.text,
+                              )
+                              if (selected) {
+                                Icon(
+                                  imageVector = Icons.Rounded.Check,
+                                  contentDescription = if (isFa) "انتخاب‌شده" else "Selected",
+                                  tint = palette.text,
+                                  modifier = Modifier.size(15.dp),
+                                )
+                              }
+                            }
+                            Text(
+                              text = if (isFa) mode.faLabel else mode.label,
+                              style = MaterialTheme.typography.labelSmall,
+                              fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                              color = palette.secondaryText,
+                              maxLines = 1,
+                              overflow = TextOverflow.Ellipsis,
                             )
                           }
-                        } else {
-                          Text(
-                            text = "Aa",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = mp.text.copy(alpha = 0.8f),
-                          )
                         }
                       }
+                      repeat(3 - themeRow.size) { Spacer(Modifier.weight(1f)) }
                     }
                   }
                 }
@@ -743,7 +743,7 @@ fun SettingsScreen(
                   Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                       onClick = { showReminderTimeDialog = true },
-                      shape = CircleShape,
+                      shape = RoundedCornerShape(8.dp),
                       colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
                       border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
                       contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
@@ -762,7 +762,7 @@ fun SettingsScreen(
                           viewModel.sendTestStreakReminder()
                         }
                       },
-                      shape = CircleShape,
+                      shape = RoundedCornerShape(8.dp),
                       colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
                       border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                       contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
@@ -875,7 +875,7 @@ fun SettingsScreen(
                         arrayOf("font/ttf", "font/otf", "application/x-font-ttf", "application/octet-stream")
                       )
                     },
-                    shape = CircleShape,
+                    shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
@@ -960,7 +960,7 @@ fun SettingsScreen(
                     OutlinedButton(
                       onClick = { showVoicePicker = true },
                       enabled = uiState.ttsState.availableVoices.isNotEmpty(),
-                      shape = CircleShape,
+                      shape = RoundedCornerShape(8.dp),
                       colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
                       border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
                       modifier = Modifier.testTag("select_tts_voice_button"),
@@ -1037,12 +1037,12 @@ fun SettingsScreen(
                 )
 
                 Surface(
-                  shape = CircleShape,
+                  shape = RoundedCornerShape(8.dp),
                   color = MaterialTheme.colorScheme.primary,
                   modifier =
                     Modifier
                       .fillMaxWidth()
-                      .clip(CircleShape)
+                      .clip(RoundedCornerShape(8.dp))
                       .clickable(enabled = uiState.ttsState.isReady) { viewModel.testTtsVoice() }
                       .testTag("tts_test_button"),
                 ) {
@@ -1089,8 +1089,25 @@ fun SettingsScreen(
 
               // Support & ATLAS Pro Card
               AtlasGroupedCard(contentPadding = 14.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                  Text(
+                    text = if (isFa) "پشتیبانی از توسعه مستقل ATLAS" else "Support independent ATLAS development",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                  )
+                  Text(
+                    text = if (isFa)
+                      "با حمایت یا تهیه نسخه حرفه‌ای، به نگهداری و توسعه قابلیت‌های جدید کمک می‌کنی."
+                    else
+                      "A small contribution or Pro upgrade helps maintain ATLAS and fund future improvements.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                }
+                AtlasHairlineDivider()
                 Surface(
-                  shape = RoundedCornerShape(18.dp),
+                  shape = RoundedCornerShape(12.dp),
                   color =
                     if (uiState.settings.isProUnlocked) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
                     else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f),
@@ -1104,7 +1121,7 @@ fun SettingsScreen(
                   modifier =
                     Modifier
                       .fillMaxWidth()
-                      .clip(RoundedCornerShape(18.dp))
+                      .clip(RoundedCornerShape(12.dp))
                       .clickable { showProDialog = true }
                       .testTag("settings_pro_card"),
                 ) {
@@ -1208,7 +1225,7 @@ fun SettingsScreen(
                   }
                   OutlinedButton(
                     onClick = { showTipJarDialog = true },
-                    shape = CircleShape,
+                    shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
@@ -1298,7 +1315,7 @@ fun SettingsScreen(
                   }
                   OutlinedButton(
                     onClick = viewModel::clearEpubCache,
-                    shape = CircleShape,
+                    shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
@@ -1591,7 +1608,7 @@ private fun FontRowItem(
   onDelete: () -> Unit,
 ) {
   Surface(
-    shape = RoundedCornerShape(16.dp),
+    shape = RoundedCornerShape(10.dp),
     color =
       if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.09f)
       else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.52f),
@@ -1600,7 +1617,7 @@ private fun FontRowItem(
         width = if (selected) 1.5.dp else 1.dp,
         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
       ),
-    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(onClick = onSelect),
+    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(onClick = onSelect),
   ) {
     Row(
       modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
@@ -1648,13 +1665,13 @@ private fun CreatorLinkRow(
   onClick: () -> Unit,
 ) {
   Surface(
-    shape = RoundedCornerShape(16.dp),
+    shape = RoundedCornerShape(10.dp),
     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
     border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant),
     modifier =
       Modifier
         .fillMaxWidth()
-        .clip(RoundedCornerShape(16.dp))
+        .clip(RoundedCornerShape(10.dp))
         .clickable(onClick = onClick)
         .testTag(testTag),
   ) {
@@ -1765,7 +1782,7 @@ private fun WidgetSettingRow(
       Spacer(modifier = Modifier.width(8.dp))
       OutlinedButton(
         onClick = onPinClick,
-        shape = CircleShape,
+        shape = RoundedCornerShape(8.dp),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
@@ -1821,13 +1838,13 @@ private fun SettingsTapZoneTile(
   var expanded by remember { mutableStateOf(false) }
   Box(modifier = modifier) {
     Surface(
-      shape = RoundedCornerShape(16.dp),
+      shape = RoundedCornerShape(10.dp),
       color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
       border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
       modifier =
         Modifier
           .fillMaxWidth()
-          .clip(RoundedCornerShape(16.dp))
+          .clip(RoundedCornerShape(10.dp))
           .clickable { expanded = true },
     ) {
       Column(
