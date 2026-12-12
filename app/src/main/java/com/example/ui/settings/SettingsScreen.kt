@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -157,6 +158,8 @@ fun SettingsScreen(
   val context = LocalContext.current
   val snackbarHostState = remember { SnackbarHostState() }
   val scope = rememberCoroutineScope()
+  val settingsListState = rememberLazyListState()
+  var selectedSettingsTab by remember { mutableIntStateOf(0) }
 
   var showVoicePicker by remember { mutableStateOf(false) }
   var showChangelogDialog by remember { mutableStateOf(false) }
@@ -164,7 +167,6 @@ fun SettingsScreen(
   var showTipJarDialog by remember { mutableStateOf(false) }
   var showProDialog by remember { mutableStateOf(false) }
   var pendingNotificationAction by remember { mutableStateOf<String?>(null) }
-  var selectedSettingsTab by remember { mutableIntStateOf(0) }
 
   val notificationPermissionLauncher =
     rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -277,13 +279,17 @@ fun SettingsScreen(
           horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
           val tabs = if (isFa) listOf("عمومی", "مطالعه", "یادآورها", "پیشرفته") else listOf("General", "Reading", "Reminders", "Advanced")
+          val targetItems = listOf(1, 3, 5, 6)
           tabs.forEachIndexed { index, label ->
             val selected = selectedSettingsTab == index
             Surface(
               shape = CircleShape,
               color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
               border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
-              modifier = Modifier.clip(CircleShape).clickable { selectedSettingsTab = index }.testTag("settings_tab_$index"),
+              modifier = Modifier.clip(CircleShape).clickable {
+                selectedSettingsTab = index
+                scope.launch { settingsListState.animateScrollToItem(targetItems[index]) }
+              }.testTag("settings_tab_$index"),
             ) {
               Text(
                 text = label,
@@ -297,6 +303,7 @@ fun SettingsScreen(
         }
 
         LazyColumn(
+          state = settingsListState,
           contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 44.dp),
           verticalArrangement = Arrangement.spacedBy(22.dp),
           modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars),
@@ -371,157 +378,174 @@ fun SettingsScreen(
             }
           }
 
-          if (selectedSettingsTab == 0) {
-  // SECTION 1: Appearance & Language
-            item {
-              Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                AtlasSectionHeader(
-                  title = strings.appearanceSectionTitle,
-                  icon = Icons.Rounded.Palette,
+                    item {
+            AtlasGroupedCard(contentPadding = 10.dp) {
+              AtlasSettingsShortcut(
+                title = if (isFa) "آمار مطالعه" else "Reading statistics",
+                subtitle = if (isFa) "هدف روزانه، روند مطالعه و رشته" else "Daily goal, reading trends and streak",
+                onClick = onOpenStats,
+              )
+              AtlasHairlineDivider()
+              AtlasSettingsShortcut(
+                title = if (isFa) "استودیو نویسندگی" else "Writing Studio",
+                subtitle = if (isFa) "نگارش، ویرایش و انتشار EPUB" else "Write, edit and publish EPUB",
+                onClick = onOpenStudio,
+              )
+              AtlasHairlineDivider()
+              AtlasSettingsShortcut(
+                title = if (isFa) "کتابخانه عمومی" else "Public catalog",
+                subtitle = if (isFa) "کشف و دریافت کتاب‌های رایگان" else "Discover and import free books",
+                onClick = onOpenCatalog,
+              )
+            }
+          }
+
+// SECTION 1: Appearance & Language
+          item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+              AtlasSectionHeader(
+                title = strings.appearanceSectionTitle,
+                icon = Icons.Rounded.Palette,
+              )
+              AtlasGroupedCard(contentPadding = 14.dp) {
+                // App Language with bespoke AtlasRadioRow (concentric ring-dot radios)
+                Text(
+                  text = strings.appLanguageSection,
+                  style = MaterialTheme.typography.labelLarge,
+                  fontWeight = FontWeight.SemiBold,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                AtlasGroupedCard(contentPadding = 14.dp) {
-                  // App Language with bespoke AtlasRadioRow (concentric ring-dot radios)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                  AppLanguage.entries.forEach { lang ->
+                    val selected = uiState.settings.appLanguage == lang
+                    AtlasRadioRow(
+                      title = lang.nativeLabel,
+                      subtitle = if (lang == AppLanguage.PERSIAN) "راست‌به‌چپ کامل · Persian RTL" else "Left-to-Right · English",
+                      selected = selected,
+                      leadingIcon = Icons.Rounded.Translate,
+                      onClick = { viewModel.setAppLanguage(lang) },
+                      modifier = Modifier.testTag("app_lang_${lang.code}"),
+                    )
+                  }
+                }
+
+                AtlasHairlineDivider()
+
+                // Default Reading Theme — Circular Swatch Bar (matching ATLAS Reader Control Center)
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                  verticalAlignment = Alignment.CenterVertically,
+                ) {
                   Text(
-                    text = strings.appLanguageSection,
+                    text = strings.defaultTheme,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                   )
-                  Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    AppLanguage.entries.forEach { lang ->
-                      val selected = uiState.settings.appLanguage == lang
-                      AtlasRadioRow(
-                        title = lang.nativeLabel,
-                        subtitle = if (lang == AppLanguage.PERSIAN) "راست‌به‌چپ کامل · Persian RTL" else "Left-to-Right · English",
-                        selected = selected,
-                        leadingIcon = Icons.Rounded.Translate,
-                        onClick = { viewModel.setAppLanguage(lang) },
-                        modifier = Modifier.testTag("app_lang_${lang.code}"),
-                      )
-                    }
-                  }
-  
-                  AtlasHairlineDivider()
-  
-                  // Default Reading Theme — Circular Swatch Bar (matching ATLAS Reader Control Center)
-                  Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                  ) {
-                    Text(
-                      text = strings.defaultTheme,
-                      style = MaterialTheme.typography.labelLarge,
-                      fontWeight = FontWeight.SemiBold,
-                      color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Surface(
-                      shape = CircleShape,
-                      color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
-                    ) {
-                      Text(
-                        text = if (isFa) uiState.settings.themeMode.faLabel else uiState.settings.themeMode.label,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                      )
-                    }
-                  }
-  
                   Surface(
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
                   ) {
-                    Row(
-                      modifier =
-                        Modifier
-                          .fillMaxWidth()
-                          .horizontalScroll(rememberScrollState())
-                          .padding(horizontal = 12.dp, vertical = 10.dp),
-                      horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-                      verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                      ReadingThemeMode.entries.forEach { mode ->
-                        val mp = mode.toPalette()
-                        val selected = uiState.settings.themeMode == mode
-                        Box(
-                          modifier =
-                            Modifier
-                              .size(40.dp)
-                              .clip(CircleShape)
-                              .background(mp.background)
-                              .border(
-                                width = if (selected) 2.5.dp else 1.2.dp,
-                                color = if (selected) MaterialTheme.colorScheme.primary else mp.dockBorder,
-                                shape = CircleShape,
-                              )
-                              .clickable { viewModel.setThemeMode(mode) }
-                              .testTag("settings_theme_${mode.name.lowercase()}"),
-                          contentAlignment = Alignment.Center,
-                        ) {
-                          if (selected) {
-                            Box(
-                              modifier =
-                                Modifier
-                                  .size(18.dp)
-                                  .clip(CircleShape)
-                                  .background(MaterialTheme.colorScheme.primary),
-                              contentAlignment = Alignment.Center,
-                            ) {
-                              Icon(
-                                imageVector = Icons.Rounded.Check,
-                                contentDescription = if (isFa) mode.faLabel else mode.label,
-                                tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(12.dp),
-                              )
-                            }
-                          } else {
-                            Text(
-                              text = "Aa",
-                              fontSize = 11.sp,
-                              fontWeight = FontWeight.SemiBold,
-                              color = mp.text.copy(alpha = 0.8f),
+                    Text(
+                      text = if (isFa) uiState.settings.themeMode.faLabel else uiState.settings.themeMode.label,
+                      style = MaterialTheme.typography.labelSmall,
+                      fontWeight = FontWeight.SemiBold,
+                      color = MaterialTheme.colorScheme.onPrimaryContainer,
+                      modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                  }
+                }
+
+                Surface(
+                  shape = CircleShape,
+                  color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
+                  border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                  modifier = Modifier.fillMaxWidth(),
+                ) {
+                  Row(
+                    modifier =
+                      Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                  ) {
+                    ReadingThemeMode.entries.forEach { mode ->
+                      val mp = mode.toPalette()
+                      val selected = uiState.settings.themeMode == mode
+                      Box(
+                        modifier =
+                          Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(mp.background)
+                            .border(
+                              width = if (selected) 2.5.dp else 1.2.dp,
+                              color = if (selected) MaterialTheme.colorScheme.primary else mp.dockBorder,
+                              shape = CircleShape,
+                            )
+                            .clickable { viewModel.setThemeMode(mode) }
+                            .testTag("settings_theme_${mode.name.lowercase()}"),
+                        contentAlignment = Alignment.Center,
+                      ) {
+                        if (selected) {
+                          Box(
+                            modifier =
+                              Modifier
+                                .size(18.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary),
+                            contentAlignment = Alignment.Center,
+                          ) {
+                            Icon(
+                              imageVector = Icons.Rounded.Check,
+                              contentDescription = if (isFa) mode.faLabel else mode.label,
+                              tint = MaterialTheme.colorScheme.onPrimary,
+                              modifier = Modifier.size(12.dp),
                             )
                           }
+                        } else {
+                          Text(
+                            text = "Aa",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = mp.text.copy(alpha = 0.8f),
+                          )
                         }
                       }
                     }
                   }
-  
-                  AtlasHairlineDivider()
-  
-                  // Page Flow Segmented Control
-                  Text(
-                    text = strings.readingModeSection,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                  )
-                  AtlasSegmentedControl(
-                    options = ReadingLayoutMode.entries.map { if (isFa) it.faLabel else it.label },
-                    selectedIndex = ReadingLayoutMode.entries.indexOf(uiState.settings.readingLayoutMode).coerceAtLeast(0),
-                    onSelect = { idx -> viewModel.setReadingLayoutMode(ReadingLayoutMode.entries[idx]) },
-                  )
                 }
+
+                AtlasHairlineDivider()
+
+                // Page Flow Segmented Control
+                Text(
+                  text = strings.readingModeSection,
+                  style = MaterialTheme.typography.labelLarge,
+                  fontWeight = FontWeight.SemiBold,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                AtlasSegmentedControl(
+                  options = ReadingLayoutMode.entries.map { if (isFa) it.faLabel else it.label },
+                  selectedIndex = ReadingLayoutMode.entries.indexOf(uiState.settings.readingLayoutMode).coerceAtLeast(0),
+                  onSelect = { idx -> viewModel.setReadingLayoutMode(ReadingLayoutMode.entries[idx]) },
+                )
               }
             }
-  
-            
-}
+          }
 
-if (selectedSettingsTab == 1) {
-  // SECTION 2: Reading Comfort & Behavior
-            item {
-              Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                AtlasSectionHeader(
-                  title = strings.readingComfortSectionTitle,
-                  icon = Icons.AutoMirrored.Rounded.MenuBook,
-                )
-                AtlasGroupedCard(contentPadding = 14.dp) {
-                  Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+          // SECTION 2: Reading Comfort & Behavior
+          item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+              AtlasSectionHeader(
+                title = strings.readingComfortSectionTitle,
+                icon = Icons.AutoMirrored.Rounded.MenuBook,
+              )
+              AtlasGroupedCard(contentPadding = 14.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                   Text(
                     text = if (isFa) "هدف مطالعه روزانه" else "Daily reading goal",
                     style = MaterialTheme.typography.titleSmall,
@@ -543,835 +567,796 @@ if (selectedSettingsTab == 1) {
                 }
                 AtlasHairlineDivider()
                 AtlasToggleRow(
-                    title = strings.keepScreenAwake,
-                    subtitle = strings.keepScreenAwakeSub,
-                    checked = uiState.settings.keepScreenOn,
-                    onCheckedChange = viewModel::setKeepScreenOn,
-                  )
-                  AtlasHairlineDivider()
-                  AtlasToggleRow(
-                    title = strings.resumeLastBook,
-                    subtitle = strings.resumeLastBookSub,
-                    checked = uiState.settings.restoreLastSession,
-                    onCheckedChange = viewModel::setRestoreLastSession,
-                  )
-                  AtlasHairlineDivider()
-                  AtlasToggleRow(
-                    title = strings.paperStyleToggle,
-                    subtitle = strings.paperStyleSub,
-                    checked = uiState.settings.paperTextureEnabled,
-                    onCheckedChange = viewModel::setPaperTextureEnabled,
-                  )
-                  AtlasHairlineDivider()
-                  AtlasToggleRow(
-                    title = strings.volumeKeyPageTurnToggle,
-                    subtitle = strings.volumeKeyPageTurnSub,
-                    checked = uiState.settings.volumeKeyPageTurnEnabled,
-                    onCheckedChange = viewModel::setVolumeKeyPageTurnEnabled,
-                  )
-                  AtlasHairlineDivider()
-                  AtlasToggleRow(
-                    title = strings.batterySaverToggle,
-                    subtitle = strings.batterySaverSub,
-                    checked = uiState.settings.batterySaverModeEnabled,
-                    onCheckedChange = viewModel::setBatterySaverModeEnabled,
-                  )
-                  AtlasHairlineDivider()
-                  AtlasToggleRow(
-                    title = strings.adaptPdfColors,
-                    subtitle = strings.adaptPdfColorsSub,
-                    checked = uiState.settings.pdfThemeFilterEnabled,
-                    onCheckedChange = viewModel::setPdfThemeFilter,
-                  )
-                }
+                  title = strings.keepScreenAwake,
+                  subtitle = strings.keepScreenAwakeSub,
+                  checked = uiState.settings.keepScreenOn,
+                  onCheckedChange = viewModel::setKeepScreenOn,
+                )
+                AtlasHairlineDivider()
+                AtlasToggleRow(
+                  title = strings.resumeLastBook,
+                  subtitle = strings.resumeLastBookSub,
+                  checked = uiState.settings.restoreLastSession,
+                  onCheckedChange = viewModel::setRestoreLastSession,
+                )
+                AtlasHairlineDivider()
+                AtlasToggleRow(
+                  title = strings.paperStyleToggle,
+                  subtitle = strings.paperStyleSub,
+                  checked = uiState.settings.paperTextureEnabled,
+                  onCheckedChange = viewModel::setPaperTextureEnabled,
+                )
+                AtlasHairlineDivider()
+                AtlasToggleRow(
+                  title = strings.volumeKeyPageTurnToggle,
+                  subtitle = strings.volumeKeyPageTurnSub,
+                  checked = uiState.settings.volumeKeyPageTurnEnabled,
+                  onCheckedChange = viewModel::setVolumeKeyPageTurnEnabled,
+                )
+                AtlasHairlineDivider()
+                AtlasToggleRow(
+                  title = strings.batterySaverToggle,
+                  subtitle = strings.batterySaverSub,
+                  checked = uiState.settings.batterySaverModeEnabled,
+                  onCheckedChange = viewModel::setBatterySaverModeEnabled,
+                )
+                AtlasHairlineDivider()
+                AtlasToggleRow(
+                  title = strings.adaptPdfColors,
+                  subtitle = strings.adaptPdfColorsSub,
+                  checked = uiState.settings.pdfThemeFilterEnabled,
+                  onCheckedChange = viewModel::setPdfThemeFilter,
+                )
               }
             }
-  
-            
-}
+          }
 
-if (selectedSettingsTab == 1) {
-  // SECTION 3: Tap Zones & Gestures
-            item {
-              Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                AtlasSectionHeader(
-                  title = strings.gesturesSectionTitle,
-                  icon = Icons.Rounded.TouchApp,
-                )
-                AtlasGroupedCard(contentPadding = 14.dp) {
-                  Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                  ) {
-                    SettingsTapZoneTile(
-                      zoneLabel = strings.leftTapZoneLabel,
-                      selectedAction = uiState.settings.leftTapAction,
-                      isFa = isFa,
-                      onSelect = viewModel::setLeftTapAction,
-                      modifier = Modifier.weight(1f).testTag("settings_tap_zone_left"),
-                    )
-                    SettingsTapZoneTile(
-                      zoneLabel = strings.centerTapZoneLabel,
-                      selectedAction = uiState.settings.centerTapAction,
-                      isFa = isFa,
-                      onSelect = viewModel::setCenterTapAction,
-                      modifier = Modifier.weight(1f).testTag("settings_tap_zone_center"),
-                    )
-                    SettingsTapZoneTile(
-                      zoneLabel = strings.rightTapZoneLabel,
-                      selectedAction = uiState.settings.rightTapAction,
-                      isFa = isFa,
-                      onSelect = viewModel::setRightTapAction,
-                      modifier = Modifier.weight(1f).testTag("settings_tap_zone_right"),
-                    )
-                  }
-                  AtlasHairlineDivider()
-                  AtlasToggleRow(
-                    title = strings.edgeBrightnessSwipeToggle,
-                    subtitle = strings.edgeBrightnessSwipeSub,
-                    checked = uiState.settings.edgeBrightnessSwipeEnabled,
-                    onCheckedChange = viewModel::setEdgeBrightnessSwipeEnabled,
-                    modifier = Modifier.testTag("settings_edge_brightness_switch"),
+          // SECTION 3: Tap Zones & Gestures
+          item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+              AtlasSectionHeader(
+                title = strings.gesturesSectionTitle,
+                icon = Icons.Rounded.TouchApp,
+              )
+              AtlasGroupedCard(contentPadding = 14.dp) {
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                  SettingsTapZoneTile(
+                    zoneLabel = strings.leftTapZoneLabel,
+                    selectedAction = uiState.settings.leftTapAction,
+                    isFa = isFa,
+                    onSelect = viewModel::setLeftTapAction,
+                    modifier = Modifier.weight(1f).testTag("settings_tap_zone_left"),
                   )
-                  AtlasHairlineDivider()
-                  AtlasToggleRow(
-                    title = strings.doubleTapBookmarkToggle,
-                    subtitle = strings.doubleTapBookmarkSub,
-                    checked = uiState.settings.doubleTapBookmarkEnabled,
-                    onCheckedChange = viewModel::setDoubleTapBookmarkEnabled,
-                    modifier = Modifier.testTag("settings_double_tap_bookmark_switch"),
+                  SettingsTapZoneTile(
+                    zoneLabel = strings.centerTapZoneLabel,
+                    selectedAction = uiState.settings.centerTapAction,
+                    isFa = isFa,
+                    onSelect = viewModel::setCenterTapAction,
+                    modifier = Modifier.weight(1f).testTag("settings_tap_zone_center"),
+                  )
+                  SettingsTapZoneTile(
+                    zoneLabel = strings.rightTapZoneLabel,
+                    selectedAction = uiState.settings.rightTapAction,
+                    isFa = isFa,
+                    onSelect = viewModel::setRightTapAction,
+                    modifier = Modifier.weight(1f).testTag("settings_tap_zone_right"),
                   )
                 }
+                AtlasHairlineDivider()
+                AtlasToggleRow(
+                  title = strings.edgeBrightnessSwipeToggle,
+                  subtitle = strings.edgeBrightnessSwipeSub,
+                  checked = uiState.settings.edgeBrightnessSwipeEnabled,
+                  onCheckedChange = viewModel::setEdgeBrightnessSwipeEnabled,
+                  modifier = Modifier.testTag("settings_edge_brightness_switch"),
+                )
+                AtlasHairlineDivider()
+                AtlasToggleRow(
+                  title = strings.doubleTapBookmarkToggle,
+                  subtitle = strings.doubleTapBookmarkSub,
+                  checked = uiState.settings.doubleTapBookmarkEnabled,
+                  onCheckedChange = viewModel::setDoubleTapBookmarkEnabled,
+                  modifier = Modifier.testTag("settings_double_tap_bookmark_switch"),
+                )
               }
             }
-  
-            
-}
+          }
 
-if (selectedSettingsTab == 2) {
-  // SECTION 4: Reminders & Home Widgets
-            item {
-              Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                AtlasSectionHeader(
-                  title = strings.remindersAndWidgetsSectionTitle,
-                  icon = Icons.Rounded.NotificationsActive,
-                )
-                AtlasGroupedCard(contentPadding = 14.dp) {
-                  AtlasToggleRow(
-                    title = strings.streakReminderToggle,
-                    subtitle = strings.streakReminderSub,
-                    checked = uiState.settings.streakReminderEnabled,
-                    onCheckedChange = { enabled ->
-                      if (enabled && !hasPostNotificationPermission() &&
-                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                      ) {
-                        pendingNotificationAction = "enable"
-                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                      } else {
-                        viewModel.setStreakReminderEnabled(enabled)
-                      }
-                    },
-                    modifier = Modifier.testTag("settings_streak_reminder_switch"),
-                  )
-  
-                  AtlasHairlineDivider()
-  
-                  val formattedReminderTime =
-                    String.format(
-                      "%02d:%02d",
-                      uiState.settings.streakReminderHour,
-                      uiState.settings.streakReminderMinute,
-                    )
-                  Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                  ) {
-                    Row(
-                      verticalAlignment = Alignment.CenterVertically,
-                      modifier = Modifier.weight(1f),
+          // SECTION 4: Reminders & Home Widgets
+          item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+              AtlasSectionHeader(
+                title = strings.remindersAndWidgetsSectionTitle,
+                icon = Icons.Rounded.NotificationsActive,
+              )
+              AtlasGroupedCard(contentPadding = 14.dp) {
+                AtlasToggleRow(
+                  title = strings.streakReminderToggle,
+                  subtitle = strings.streakReminderSub,
+                  checked = uiState.settings.streakReminderEnabled,
+                  onCheckedChange = { enabled ->
+                    if (enabled && !hasPostNotificationPermission() &&
+                      Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                     ) {
-                      Box(
-                        modifier =
-                          Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
-                        contentAlignment = Alignment.Center,
-                      ) {
-                        Icon(
-                          imageVector = Icons.Rounded.AccessTime,
-                          contentDescription = null,
-                          tint = MaterialTheme.colorScheme.primary,
-                          modifier = Modifier.size(18.dp),
-                        )
-                      }
-                      Spacer(modifier = Modifier.width(10.dp))
-                      Column {
-                        Text(
-                          text = strings.reminderTimeLabel,
-                          style = MaterialTheme.typography.bodyMedium,
-                          fontWeight = FontWeight.Medium,
-                          color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                          text =
-                            if (uiState.settings.streakReminderEnabled) strings.reminderScheduledStatus(formattedReminderTime)
-                            else formattedReminderTime,
-                          style = MaterialTheme.typography.bodySmall,
-                          color = MaterialTheme.colorScheme.primary,
-                          fontWeight = FontWeight.SemiBold,
-                        )
-                      }
+                      pendingNotificationAction = "enable"
+                      notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                      viewModel.setStreakReminderEnabled(enabled)
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                      OutlinedButton(
-                        onClick = { showReminderTimeDialog = true },
-                        shape = CircleShape,
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                        modifier = Modifier.testTag("settings_reminder_time_button"),
-                      ) {
-                        Text(formattedReminderTime, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                      }
-                      OutlinedButton(
-                        onClick = {
-                          if (!hasPostNotificationPermission() &&
-                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                          ) {
-                            pendingNotificationAction = "test"
-                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                          } else {
-                            viewModel.sendTestStreakReminder()
-                          }
-                        },
-                        shape = CircleShape,
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                        modifier = Modifier.testTag("settings_test_reminder_button"),
-                      ) {
-                        Icon(
-                          imageVector = Icons.Rounded.NotificationsActive,
-                          contentDescription = null,
-                          modifier = Modifier.size(15.dp),
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(strings.testReminderAction, style = MaterialTheme.typography.labelMedium)
-                      }
-                    }
-                  }
-  
-                  AtlasHairlineDivider()
-  
-                  val canPinWidget =
-                    remember(context) {
-                      Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-                        runCatching {
-                          AppWidgetManager.getInstance(context).isRequestPinAppWidgetSupported
-                        }.getOrDefault(false)
-                    }
-                  val pinWidget: (Class<*>) -> Unit = { receiverClass ->
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                      runCatching {
-                        val manager = AppWidgetManager.getInstance(context)
-                        val provider = ComponentName(context, receiverClass)
-                        manager.requestPinAppWidget(provider, null, null)
-                      }
-                    }
-                  }
-  
-                  WidgetSettingRow(
-                    icon = Icons.Rounded.Widgets,
-                    title = strings.widgetSectionTitle,
-                    subtitle = strings.widgetSectionSub,
-                    canPin = canPinWidget,
-                    pinLabel = strings.pinWidgetAction,
-                    testTag = "settings_pin_widget_button",
-                    onPinClick = { pinWidget(PageNestContinueWidgetReceiver::class.java) },
-                  )
-                  AtlasHairlineDivider()
-                  WidgetSettingRow(
-                    icon = Icons.Rounded.BarChart,
-                    title = strings.statsWidgetTitle,
-                    subtitle = strings.statsWidgetSub,
-                    canPin = canPinWidget,
-                    pinLabel = strings.pinWidgetAction,
-                    testTag = "settings_pin_stats_widget_button",
-                    onPinClick = { pinWidget(PageNestStatsWidgetReceiver::class.java) },
-                  )
-                  AtlasHairlineDivider()
-                  WidgetSettingRow(
-                    icon = Icons.Rounded.LocalFireDepartment,
-                    title = strings.streakWidgetTitle,
-                    subtitle = strings.streakWidgetSub,
-                    canPin = canPinWidget,
-                    pinLabel = strings.pinWidgetAction,
-                    testTag = "settings_pin_streak_widget_button",
-                    onPinClick = { pinWidget(PageNestStreakWidgetReceiver::class.java) },
-                  )
-                  AtlasHairlineDivider()
-                  WidgetSettingRow(
-                    icon = Icons.Rounded.AutoStories,
-                    title = strings.shelfWidgetTitle,
-                    subtitle = strings.shelfWidgetSub,
-                    canPin = canPinWidget,
-                    pinLabel = strings.pinWidgetAction,
-                    testTag = "settings_pin_shelf_widget_button",
-                    onPinClick = { pinWidget(AtlasShelfWidgetReceiver::class.java) },
-                  )
-                }
-              }
-            }
-  
-            
-}
-
-if (selectedSettingsTab == 3) {
-  // SECTION 5: Typefaces & Text-to-Speech
-            item {
-              Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                AtlasSectionHeader(
-                  title = strings.audioAndVoiceSectionTitle,
-                  icon = Icons.Rounded.RecordVoiceOver,
+                  },
+                  modifier = Modifier.testTag("settings_streak_reminder_switch"),
                 )
-  
-                // Typefaces Card (with custom AtlasRadioDot!)
-                AtlasGroupedCard(contentPadding = 14.dp) {
+
+                AtlasHairlineDivider()
+
+                val formattedReminderTime =
+                  String.format(
+                    "%02d:%02d",
+                    uiState.settings.streakReminderHour,
+                    uiState.settings.streakReminderMinute,
+                  )
+                Row(
+                  modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
                   Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f),
                   ) {
-                    Column(modifier = Modifier.weight(1f)) {
+                    Box(
+                      modifier =
+                        Modifier
+                          .size(34.dp)
+                          .clip(RoundedCornerShape(10.dp))
+                          .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                      contentAlignment = Alignment.Center,
+                    ) {
+                      Icon(
+                        imageVector = Icons.Rounded.AccessTime,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp),
+                      )
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column {
                       Text(
-                        text = strings.readerTypefaces,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
+                        text = strings.reminderTimeLabel,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurface,
                       )
                       Text(
-                        text = strings.readerTypefacesSub,
+                        text =
+                          if (uiState.settings.streakReminderEnabled) strings.reminderScheduledStatus(formattedReminderTime)
+                          else formattedReminderTime,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
                       )
+                    }
+                  }
+                  Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                      onClick = { showReminderTimeDialog = true },
+                      shape = CircleShape,
+                      colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+                      border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+                      contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                      modifier = Modifier.testTag("settings_reminder_time_button"),
+                    ) {
+                      Text(formattedReminderTime, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                     }
                     OutlinedButton(
                       onClick = {
-                        fontPicker.launch(
-                          arrayOf("font/ttf", "font/otf", "application/x-font-ttf", "application/octet-stream")
-                        )
+                        if (!hasPostNotificationPermission() &&
+                          Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                        ) {
+                          pendingNotificationAction = "test"
+                          notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                          viewModel.sendTestStreakReminder()
+                        }
                       },
                       shape = CircleShape,
-                      colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
-                      border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
-                      contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                      modifier = Modifier.testTag("import_font_button"),
-                    ) {
-                      Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                      Spacer(modifier = Modifier.width(4.dp))
-                      Text(strings.importLabel, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-                    }
-                  }
-  
-                  ReaderFontOption.entries.forEach { option ->
-                    val active = uiState.settings.customFontId == null && uiState.settings.fontOption == option
-                    val sampleLine =
-                      if (option.supportsPersian) "«در ستایش خواندن آرام و تایپوگرافی دقیق.»"
-                      else "“Sphinx of black quartz, judge my vow.”"
-                    FontRowItem(
-                      name = option.displayName,
-                      subtitle =
-                        when {
-                          option.supportsPersian -> if (isFa) "قلم فارسی" else "Persian / RTL"
-                          option.isSerif -> if (isFa) "سریف" else "Bundled Serif"
-                          else -> if (isFa) "سنز / مونو" else "Bundled Sans / Mono"
-                        },
-                      sampleLine = sampleLine,
-                      fontFamily = option.toFontFamily(),
-                      selected = active,
-                      canDelete = false,
-                      onSelect = { viewModel.selectBuiltInFont(option) },
-                      onDelete = {},
-                    )
-                  }
-  
-                  uiState.customFonts.forEach { custom ->
-                    val active = uiState.settings.customFontId == custom.id
-                    val customFamily =
-                      remember(custom.filePath) {
-                        runCatching { FontFamily(Typeface.createFromFile(File(custom.filePath))) }
-                          .getOrDefault(LiterataFontFamily)
-                      }
-                    FontRowItem(
-                      name = custom.displayName,
-                      subtitle = if (isFa) "قلم سفارشی" else "Custom Typeface",
-                      sampleLine = "“Sphinx of black quartz” · «در ستایش خواندن آرام»",
-                      fontFamily = customFamily,
-                      selected = active,
-                      canDelete = true,
-                      onSelect = { viewModel.selectCustomFont(custom.id) },
-                      onDelete = { viewModel.deleteCustomFont(custom.id) },
-                    )
-                  }
-                }
-  
-                // Text-to-Speech Engine Card
-                AtlasGroupedCard(contentPadding = 14.dp) {
-                  Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                  ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                      Text(
-                        text = strings.voiceEngine,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                      )
-                      val selectedLabel =
-                        uiState.ttsState.availableVoices
-                          .firstOrNull { it.name == uiState.settings.ttsVoiceName }
-                          ?.displayName ?: if (isFa) "صدای پیش‌فرض سیستم" else "System Default Voice"
-                      Text(
-                        text = selectedLabel,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                      )
-                    }
-  
-                    Box {
-                      OutlinedButton(
-                        onClick = { showVoicePicker = true },
-                        enabled = uiState.ttsState.availableVoices.isNotEmpty(),
-                        shape = CircleShape,
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
-                        modifier = Modifier.testTag("select_tts_voice_button"),
-                      ) {
-                        Icon(
-                          imageVector = Icons.Rounded.RecordVoiceOver,
-                          contentDescription = null,
-                          modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(strings.voiceQuickLabel, style = MaterialTheme.typography.labelMedium)
-                      }
-                      DropdownMenu(
-                        expanded = showVoicePicker,
-                        onDismissRequest = { showVoicePicker = false },
-                        containerColor = MaterialTheme.colorScheme.surface,
-                      ) {
-                        DropdownMenuItem(
-                          text = {
-                            Text(
-                              if (isFa) "صدای پیش‌فرض سیستم" else "System Default Voice",
-                              color = MaterialTheme.colorScheme.onSurface,
-                            )
-                          },
-                          onClick = {
-                            viewModel.setTtsVoice(null)
-                            showVoicePicker = false
-                          },
-                        )
-                        uiState.ttsState.availableVoices.forEach { voice ->
-                          DropdownMenuItem(
-                            text = {
-                              Column {
-                                Text(
-                                  voice.displayName,
-                                  style = MaterialTheme.typography.bodyMedium,
-                                  color = MaterialTheme.colorScheme.onSurface,
-                                )
-                                if (voice.localeLabel.isNotBlank()) {
-                                  Text(
-                                    voice.localeLabel,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                  )
-                                }
-                              }
-                            },
-                            onClick = {
-                              viewModel.setTtsVoice(voice.name)
-                              showVoicePicker = false
-                            },
-                          )
-                        }
-                      }
-                    }
-                  }
-  
-                  AtlasHairlineDivider()
-  
-                  AtlasSliderRow(
-                    label = strings.speechSpeed,
-                    valueText = String.format("%.2fx", uiState.settings.ttsSpeechRate),
-                    value = uiState.settings.ttsSpeechRate,
-                    valueRange = 0.6f..2.0f,
-                    onValueChange = viewModel::setTtsRate,
-                  )
-  
-                  AtlasSliderRow(
-                    label = strings.voicePitch,
-                    valueText = String.format("%.2fx", uiState.settings.ttsPitch),
-                    value = uiState.settings.ttsPitch,
-                    valueRange = 0.7f..1.4f,
-                    onValueChange = viewModel::setTtsPitch,
-                  )
-  
-                  Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier =
-                      Modifier
-                        .fillMaxWidth()
-                        .clip(CircleShape)
-                        .clickable(enabled = uiState.ttsState.isReady) { viewModel.testTtsVoice() }
-                        .testTag("tts_test_button"),
-                  ) {
-                    Row(
-                      modifier = Modifier.padding(vertical = 12.dp),
-                      verticalAlignment = Alignment.CenterVertically,
-                      horizontalArrangement = Arrangement.Center,
+                      colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+                      border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                      contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                      modifier = Modifier.testTag("settings_test_reminder_button"),
                     ) {
                       Icon(
-                        imageVector =
-                          if (uiState.ttsState.isPlaying) Icons.Rounded.Pause
-                          else Icons.Rounded.PlayArrow,
+                        imageVector = Icons.Rounded.NotificationsActive,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(15.dp),
                       )
-                      Spacer(modifier = Modifier.width(6.dp))
-                      Text(
-                        text =
-                          if (!uiState.ttsState.isReady) {
-                            if (isFa) "در حال آماده‌سازی موتور گفتار…" else "Voice Engine Initializing…"
-                          } else if (uiState.ttsState.isPlaying) {
-                            strings.stopPreview
-                          } else {
-                            strings.previewVoice
-                          },
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onPrimary,
-                      )
+                      Spacer(modifier = Modifier.width(4.dp))
+                      Text(strings.testReminderAction, style = MaterialTheme.typography.labelMedium)
                     }
                   }
                 }
+
+                AtlasHairlineDivider()
+
+                val canPinWidget =
+                  remember(context) {
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                      runCatching {
+                        AppWidgetManager.getInstance(context).isRequestPinAppWidgetSupported
+                      }.getOrDefault(false)
+                  }
+                val pinWidget: (Class<*>) -> Unit = { receiverClass ->
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    runCatching {
+                      val manager = AppWidgetManager.getInstance(context)
+                      val provider = ComponentName(context, receiverClass)
+                      manager.requestPinAppWidget(provider, null, null)
+                    }
+                  }
+                }
+
+                WidgetSettingRow(
+                  icon = Icons.Rounded.Widgets,
+                  title = strings.widgetSectionTitle,
+                  subtitle = strings.widgetSectionSub,
+                  canPin = canPinWidget,
+                  pinLabel = strings.pinWidgetAction,
+                  testTag = "settings_pin_widget_button",
+                  onPinClick = { pinWidget(PageNestContinueWidgetReceiver::class.java) },
+                )
+                AtlasHairlineDivider()
+                WidgetSettingRow(
+                  icon = Icons.Rounded.BarChart,
+                  title = strings.statsWidgetTitle,
+                  subtitle = strings.statsWidgetSub,
+                  canPin = canPinWidget,
+                  pinLabel = strings.pinWidgetAction,
+                  testTag = "settings_pin_stats_widget_button",
+                  onPinClick = { pinWidget(PageNestStatsWidgetReceiver::class.java) },
+                )
+                AtlasHairlineDivider()
+                WidgetSettingRow(
+                  icon = Icons.Rounded.LocalFireDepartment,
+                  title = strings.streakWidgetTitle,
+                  subtitle = strings.streakWidgetSub,
+                  canPin = canPinWidget,
+                  pinLabel = strings.pinWidgetAction,
+                  testTag = "settings_pin_streak_widget_button",
+                  onPinClick = { pinWidget(PageNestStreakWidgetReceiver::class.java) },
+                )
+                AtlasHairlineDivider()
+                WidgetSettingRow(
+                  icon = Icons.Rounded.AutoStories,
+                  title = strings.shelfWidgetTitle,
+                  subtitle = strings.shelfWidgetSub,
+                  canPin = canPinWidget,
+                  pinLabel = strings.pinWidgetAction,
+                  testTag = "settings_pin_shelf_widget_button",
+                  onPinClick = { pinWidget(AtlasShelfWidgetReceiver::class.java) },
+                )
               }
             }
-  
-            
-}
+          }
 
-if (selectedSettingsTab == 3) {
-  // SECTION 6: Support, Storage & About ATLAS
-            item {
-              Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                AtlasSectionHeader(
-                  title = strings.aboutAtlasSectionTitle,
-                  icon = Icons.Rounded.WorkspacePremium,
-                )
-  
-                AtlasGroupedCard(contentPadding = 10.dp) {
-                AtlasSettingsShortcut(
-                  title = if (isFa) "آمار مطالعه" else "Reading statistics",
-                  subtitle = if (isFa) "هدف روزانه، روند مطالعه و رشته" else "Daily goal, reading trends and streak",
-                  onClick = onOpenStats,
-                )
-                AtlasHairlineDivider()
-                AtlasSettingsShortcut(
-                  title = if (isFa) "استودیو نویسندگی" else "Writing Studio",
-                  subtitle = if (isFa) "نگارش، ویرایش و انتشار EPUB" else "Write, edit and publish EPUB",
-                  onClick = onOpenStudio,
-                )
-                AtlasHairlineDivider()
-                AtlasSettingsShortcut(
-                  title = if (isFa) "کتابخانه عمومی" else "Public catalog",
-                  subtitle = if (isFa) "کشف و دریافت کتاب‌های رایگان" else "Discover and import free books",
-                  onClick = onOpenCatalog,
-                )
-              }
+          // SECTION 5: Typefaces & Text-to-Speech
+          item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+              AtlasSectionHeader(
+                title = strings.audioAndVoiceSectionTitle,
+                icon = Icons.Rounded.RecordVoiceOver,
+              )
 
-              // Support & ATLAS Pro Card
-                AtlasGroupedCard(contentPadding = 14.dp) {
-                  Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color =
-                      if (uiState.settings.isProUnlocked) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
-                      else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f),
-                    border =
-                      BorderStroke(
-                        width = 1.dp,
-                        color =
-                          if (uiState.settings.isProUnlocked) MaterialTheme.colorScheme.primary
-                          else MaterialTheme.colorScheme.outlineVariant,
-                      ),
-                    modifier =
-                      Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
-                        .clickable { showProDialog = true }
-                        .testTag("settings_pro_card"),
-                  ) {
-                    Row(
-                      modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                      verticalAlignment = Alignment.CenterVertically,
-                      horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                      Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f),
-                      ) {
-                        Box(
-                          modifier =
-                            Modifier
-                              .size(38.dp)
-                              .clip(RoundedCornerShape(12.dp))
-                              .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
-                          contentAlignment = Alignment.Center,
-                        ) {
-                          Icon(
-                            imageVector = Icons.Rounded.WorkspacePremium,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp),
-                          )
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column {
-                          Text(
-                            text =
-                              if (uiState.settings.isProUnlocked) strings.proActiveTitle
-                              else strings.proHeroTitle,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                          )
-                          Text(
-                            text =
-                              if (uiState.settings.isProUnlocked) strings.proActiveSub
-                              else strings.proHeroSub,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                          )
-                        }
-                      }
-                      Spacer(modifier = Modifier.width(8.dp))
-                      Text(
-                        text =
-                          if (uiState.settings.isProUnlocked) strings.proBadge
-                          else strings.openLinkAction,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                      )
-                    }
-                  }
-  
-                  AtlasHairlineDivider()
-  
-                  Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                  ) {
-                    Row(
-                      verticalAlignment = Alignment.CenterVertically,
-                      modifier = Modifier.weight(1f),
-                    ) {
-                      Box(
-                        modifier =
-                          Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
-                        contentAlignment = Alignment.Center,
-                      ) {
-                        Icon(
-                          imageVector = Icons.Rounded.Coffee,
-                          contentDescription = null,
-                          tint = MaterialTheme.colorScheme.primary,
-                          modifier = Modifier.size(18.dp),
-                        )
-                      }
-                      Spacer(modifier = Modifier.width(10.dp))
-                      Column {
-                        Text(
-                          text = strings.tipJarTitle,
-                          style = MaterialTheme.typography.bodyMedium,
-                          fontWeight = FontWeight.SemiBold,
-                          color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                          text = strings.tipJarSubtitle,
-                          style = MaterialTheme.typography.bodySmall,
-                          color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                      }
-                    }
-                    OutlinedButton(
-                      onClick = { showTipJarDialog = true },
-                      shape = CircleShape,
-                      colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
-                      border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
-                      contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                      modifier = Modifier.testTag("settings_tip_jar_button"),
-                    ) {
-                      Text(strings.tipJarTitle, style = MaterialTheme.typography.labelMedium)
-                    }
-                  }
-  
-                  if (!uiState.settings.isProUnlocked) {
-                    AtlasHairlineDivider()
+              // Typefaces Card (with custom AtlasRadioDot!)
+              AtlasGroupedCard(contentPadding = 14.dp) {
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                  verticalAlignment = Alignment.CenterVertically,
+                ) {
+                  Column(modifier = Modifier.weight(1f)) {
                     Text(
-                      text = strings.tipJarScheduleLabel,
-                      style = MaterialTheme.typography.labelLarge,
-                      fontWeight = FontWeight.SemiBold,
-                      color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                      text = strings.tipJarScheduleSub,
-                      style = MaterialTheme.typography.bodySmall,
-                      color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                      TipPromptMode.entries.forEach { mode ->
-                        val selected = uiState.settings.tipPromptMode == mode
-                        AtlasRadioRow(
-                          title = if (isFa) mode.faLabel else mode.label,
-                          selected = selected,
-                          onClick = { viewModel.setTipPromptMode(mode) },
-                          modifier = Modifier.testTag("settings_tip_mode_${mode.name.lowercase()}"),
-                        )
-                      }
-                    }
-                    if (uiState.settings.tipPromptMode == TipPromptMode.FIXED_USAGE) {
-                      AtlasSliderRow(
-                        label = strings.tipJarFixedMinutesLabel(uiState.settings.tipFixedMinutes),
-                        valueText = "${uiState.settings.tipFixedMinutes}m",
-                        value = uiState.settings.tipFixedMinutes.toFloat(),
-                        valueRange = 10f..120f,
-                        onValueChange = { viewModel.setTipFixedMinutes(it.roundToInt()) },
-                      )
-                    }
-                  }
-                }
-  
-                // Storage & Cache Card
-                AtlasGroupedCard(contentPadding = 14.dp) {
-                  Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                  ) {
-                    Row(
-                      verticalAlignment = Alignment.CenterVertically,
-                      modifier = Modifier.weight(1f),
-                    ) {
-                      Box(
-                        modifier =
-                          Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
-                        contentAlignment = Alignment.Center,
-                      ) {
-                        Icon(
-                          imageVector = Icons.Rounded.Storage,
-                          contentDescription = null,
-                          tint = MaterialTheme.colorScheme.primary,
-                          modifier = Modifier.size(18.dp),
-                        )
-                      }
-                      Spacer(modifier = Modifier.width(10.dp))
-                      Column {
-                        Text(
-                          strings.localStorage,
-                          style = MaterialTheme.typography.bodyMedium,
-                          fontWeight = FontWeight.SemiBold,
-                          color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                          text =
-                            "${formatBytes(uiState.storageStats.booksSizeBytes)} · ${if (isFa) "کش" else "Cache"} ${formatBytes(uiState.storageStats.epubCacheBytes)}",
-                          style = MaterialTheme.typography.bodySmall,
-                          color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                      }
-                    }
-                    OutlinedButton(
-                      onClick = viewModel::clearEpubCache,
-                      shape = CircleShape,
-                      colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
-                      border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                      contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                      modifier = Modifier.testTag("clear_cache_button"),
-                    ) {
-                      Text(strings.clearCache, style = MaterialTheme.typography.labelMedium)
-                    }
-                  }
-                }
-  
-                // About ATLAS & Creator Links Card
-                AtlasGroupedCard(contentPadding = 16.dp) {
-                  Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                      text = strings.craftedBy,
-                      style = MaterialTheme.typography.titleMedium,
+                      text = strings.readerTypefaces,
+                      style = MaterialTheme.typography.titleSmall,
                       fontWeight = FontWeight.Bold,
                       color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
-                      text = strings.aboutBio,
+                      text = strings.readerTypefacesSub,
                       style = MaterialTheme.typography.bodySmall,
                       color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                   }
-  
-                  AtlasHairlineDivider()
-  
-                  CreatorLinkRow(
-                    icon = Icons.Rounded.Code,
-                    platform = "GitHub",
-                    handle = "github.com/AmirSenpai",
-                    testTag = "about_github_link",
-                    onClick = { openExternalUrl("https://github.com/AmirSenpai") },
-                  )
-                  CreatorLinkRow(
-                    icon = Icons.AutoMirrored.Rounded.Send,
-                    platform = "Telegram",
-                    handle = "@itsdekusenpai",
-                    testTag = "about_telegram_link",
-                    onClick = { openExternalUrl("https://t.me/itsdekusenpai") },
-                  )
-                  CreatorLinkRow(
-                    icon = Icons.Rounded.Language,
-                    platform = if (isFa) "وب‌سایت" else "Website",
-                    handle = "mrambrosia.ir",
-                    testTag = "about_website_link",
-                    onClick = { openExternalUrl("https://mrambrosia.ir") },
+                  OutlinedButton(
+                    onClick = {
+                      fontPicker.launch(
+                        arrayOf("font/ttf", "font/otf", "application/x-font-ttf", "application/octet-stream")
+                      )
+                    },
+                    shape = CircleShape,
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.testTag("import_font_button"),
+                  ) {
+                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(strings.importLabel, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                  }
+                }
+
+                ReaderFontOption.entries.forEach { option ->
+                  val active = uiState.settings.customFontId == null && uiState.settings.fontOption == option
+                  val sampleLine =
+                    if (option.supportsPersian) "«در ستایش خواندن آرام و تایپوگرافی دقیق.»"
+                    else "“Sphinx of black quartz, judge my vow.”"
+                  FontRowItem(
+                    name = option.displayName,
+                    subtitle =
+                      when {
+                        option.supportsPersian -> if (isFa) "قلم فارسی" else "Persian / RTL"
+                        option.isSerif -> if (isFa) "سریف" else "Bundled Serif"
+                        else -> if (isFa) "سنز / مونو" else "Bundled Sans / Mono"
+                      },
+                    sampleLine = sampleLine,
+                    fontFamily = option.toFontFamily(),
+                    selected = active,
+                    canDelete = false,
+                    onSelect = { viewModel.selectBuiltInFont(option) },
+                    onDelete = {},
                   )
                 }
+
+                uiState.customFonts.forEach { custom ->
+                  val active = uiState.settings.customFontId == custom.id
+                  val customFamily =
+                    remember(custom.filePath) {
+                      runCatching { FontFamily(Typeface.createFromFile(File(custom.filePath))) }
+                        .getOrDefault(LiterataFontFamily)
+                    }
+                  FontRowItem(
+                    name = custom.displayName,
+                    subtitle = if (isFa) "قلم سفارشی" else "Custom Typeface",
+                    sampleLine = "“Sphinx of black quartz” · «در ستایش خواندن آرام»",
+                    fontFamily = customFamily,
+                    selected = active,
+                    canDelete = true,
+                    onSelect = { viewModel.selectCustomFont(custom.id) },
+                    onDelete = { viewModel.deleteCustomFont(custom.id) },
+                  )
+                }
+              }
+
+              // Text-to-Speech Engine Card
+              AtlasGroupedCard(contentPadding = 14.dp) {
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                  verticalAlignment = Alignment.CenterVertically,
+                ) {
+                  Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                      text = strings.voiceEngine,
+                      style = MaterialTheme.typography.titleSmall,
+                      fontWeight = FontWeight.Bold,
+                      color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    val selectedLabel =
+                      uiState.ttsState.availableVoices
+                        .firstOrNull { it.name == uiState.settings.ttsVoiceName }
+                        ?.displayName ?: if (isFa) "صدای پیش‌فرض سیستم" else "System Default Voice"
+                    Text(
+                      text = selectedLabel,
+                      style = MaterialTheme.typography.bodySmall,
+                      color = MaterialTheme.colorScheme.primary,
+                      maxLines = 1,
+                      overflow = TextOverflow.Ellipsis,
+                    )
+                  }
+
+                  Box {
+                    OutlinedButton(
+                      onClick = { showVoicePicker = true },
+                      enabled = uiState.ttsState.availableVoices.isNotEmpty(),
+                      shape = CircleShape,
+                      colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+                      border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+                      modifier = Modifier.testTag("select_tts_voice_button"),
+                    ) {
+                      Icon(
+                        imageVector = Icons.Rounded.RecordVoiceOver,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                      )
+                      Spacer(modifier = Modifier.width(6.dp))
+                      Text(strings.voiceQuickLabel, style = MaterialTheme.typography.labelMedium)
+                    }
+                    DropdownMenu(
+                      expanded = showVoicePicker,
+                      onDismissRequest = { showVoicePicker = false },
+                      containerColor = MaterialTheme.colorScheme.surface,
+                    ) {
+                      DropdownMenuItem(
+                        text = {
+                          Text(
+                            if (isFa) "صدای پیش‌فرض سیستم" else "System Default Voice",
+                            color = MaterialTheme.colorScheme.onSurface,
+                          )
+                        },
+                        onClick = {
+                          viewModel.setTtsVoice(null)
+                          showVoicePicker = false
+                        },
+                      )
+                      uiState.ttsState.availableVoices.forEach { voice ->
+                        DropdownMenuItem(
+                          text = {
+                            Column {
+                              Text(
+                                voice.displayName,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                              )
+                              if (voice.localeLabel.isNotBlank()) {
+                                Text(
+                                  voice.localeLabel,
+                                  style = MaterialTheme.typography.labelSmall,
+                                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                              }
+                            }
+                          },
+                          onClick = {
+                            viewModel.setTtsVoice(voice.name)
+                            showVoicePicker = false
+                          },
+                        )
+                      }
+                    }
+                  }
+                }
+
+                AtlasHairlineDivider()
+
+                AtlasSliderRow(
+                  label = strings.speechSpeed,
+                  valueText = String.format("%.2fx", uiState.settings.ttsSpeechRate),
+                  value = uiState.settings.ttsSpeechRate,
+                  valueRange = 0.6f..2.0f,
+                  onValueChange = viewModel::setTtsRate,
+                )
+
+                AtlasSliderRow(
+                  label = strings.voicePitch,
+                  valueText = String.format("%.2fx", uiState.settings.ttsPitch),
+                  value = uiState.settings.ttsPitch,
+                  valueRange = 0.7f..1.4f,
+                  onValueChange = viewModel::setTtsPitch,
+                )
+
+                Surface(
+                  shape = CircleShape,
+                  color = MaterialTheme.colorScheme.primary,
+                  modifier =
+                    Modifier
+                      .fillMaxWidth()
+                      .clip(CircleShape)
+                      .clickable(enabled = uiState.ttsState.isReady) { viewModel.testTtsVoice() }
+                      .testTag("tts_test_button"),
+                ) {
+                  Row(
+                    modifier = Modifier.padding(vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                  ) {
+                    Icon(
+                      imageVector =
+                        if (uiState.ttsState.isPlaying) Icons.Rounded.Pause
+                        else Icons.Rounded.PlayArrow,
+                      contentDescription = null,
+                      tint = MaterialTheme.colorScheme.onPrimary,
+                      modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                      text =
+                        if (!uiState.ttsState.isReady) {
+                          if (isFa) "در حال آماده‌سازی موتور گفتار…" else "Voice Engine Initializing…"
+                        } else if (uiState.ttsState.isPlaying) {
+                          strings.stopPreview
+                        } else {
+                          strings.previewVoice
+                        },
+                      style = MaterialTheme.typography.labelLarge,
+                      fontWeight = FontWeight.SemiBold,
+                      color = MaterialTheme.colorScheme.onPrimary,
+                    )
+                  }
+                }
+              }
+            }
+          }
+
+          // SECTION 6: Support, Storage & About ATLAS
+          item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+              AtlasSectionHeader(
+                title = strings.aboutAtlasSectionTitle,
+                icon = Icons.Rounded.WorkspacePremium,
+              )
+
+              // Support & ATLAS Pro Card
+              AtlasGroupedCard(contentPadding = 14.dp) {
+                Surface(
+                  shape = RoundedCornerShape(18.dp),
+                  color =
+                    if (uiState.settings.isProUnlocked) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f),
+                  border =
+                    BorderStroke(
+                      width = 1.dp,
+                      color =
+                        if (uiState.settings.isProUnlocked) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.outlineVariant,
+                    ),
+                  modifier =
+                    Modifier
+                      .fillMaxWidth()
+                      .clip(RoundedCornerShape(18.dp))
+                      .clickable { showProDialog = true }
+                      .testTag("settings_pro_card"),
+                ) {
+                  Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                  ) {
+                    Row(
+                      verticalAlignment = Alignment.CenterVertically,
+                      modifier = Modifier.weight(1f),
+                    ) {
+                      Box(
+                        modifier =
+                          Modifier
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
+                        contentAlignment = Alignment.Center,
+                      ) {
+                        Icon(
+                          imageVector = Icons.Rounded.WorkspacePremium,
+                          contentDescription = null,
+                          tint = MaterialTheme.colorScheme.primary,
+                          modifier = Modifier.size(20.dp),
+                        )
+                      }
+                      Spacer(modifier = Modifier.width(12.dp))
+                      Column {
+                        Text(
+                          text =
+                            if (uiState.settings.isProUnlocked) strings.proActiveTitle
+                            else strings.proHeroTitle,
+                          style = MaterialTheme.typography.titleSmall,
+                          fontWeight = FontWeight.Bold,
+                          color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                          text =
+                            if (uiState.settings.isProUnlocked) strings.proActiveSub
+                            else strings.proHeroSub,
+                          style = MaterialTheme.typography.bodySmall,
+                          color = MaterialTheme.colorScheme.onSurfaceVariant,
+                          maxLines = 2,
+                          overflow = TextOverflow.Ellipsis,
+                        )
+                      }
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                      text =
+                        if (uiState.settings.isProUnlocked) strings.proBadge
+                        else strings.openLinkAction,
+                      style = MaterialTheme.typography.labelMedium,
+                      fontWeight = FontWeight.Bold,
+                      color = MaterialTheme.colorScheme.primary,
+                    )
+                  }
+                }
+
+                AtlasHairlineDivider()
+
+                Row(
+                  modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                  Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f),
+                  ) {
+                    Box(
+                      modifier =
+                        Modifier
+                          .size(34.dp)
+                          .clip(RoundedCornerShape(10.dp))
+                          .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                      contentAlignment = Alignment.Center,
+                    ) {
+                      Icon(
+                        imageVector = Icons.Rounded.Coffee,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp),
+                      )
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column {
+                      Text(
+                        text = strings.tipJarTitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                      )
+                      Text(
+                        text = strings.tipJarSubtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                      )
+                    }
+                  }
+                  OutlinedButton(
+                    onClick = { showTipJarDialog = true },
+                    shape = CircleShape,
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.testTag("settings_tip_jar_button"),
+                  ) {
+                    Text(strings.tipJarTitle, style = MaterialTheme.typography.labelMedium)
+                  }
+                }
+
+                if (!uiState.settings.isProUnlocked) {
+                  AtlasHairlineDivider()
+                  Text(
+                    text = strings.tipJarScheduleLabel,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                  Text(
+                    text = strings.tipJarScheduleSub,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                  Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TipPromptMode.entries.forEach { mode ->
+                      val selected = uiState.settings.tipPromptMode == mode
+                      AtlasRadioRow(
+                        title = if (isFa) mode.faLabel else mode.label,
+                        selected = selected,
+                        onClick = { viewModel.setTipPromptMode(mode) },
+                        modifier = Modifier.testTag("settings_tip_mode_${mode.name.lowercase()}"),
+                      )
+                    }
+                  }
+                  if (uiState.settings.tipPromptMode == TipPromptMode.FIXED_USAGE) {
+                    AtlasSliderRow(
+                      label = strings.tipJarFixedMinutesLabel(uiState.settings.tipFixedMinutes),
+                      valueText = "${uiState.settings.tipFixedMinutes}m",
+                      value = uiState.settings.tipFixedMinutes.toFloat(),
+                      valueRange = 10f..120f,
+                      onValueChange = { viewModel.setTipFixedMinutes(it.roundToInt()) },
+                    )
+                  }
+                }
+              }
+
+              // Storage & Cache Card
+              AtlasGroupedCard(contentPadding = 14.dp) {
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                  Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f),
+                  ) {
+                    Box(
+                      modifier =
+                        Modifier
+                          .size(34.dp)
+                          .clip(RoundedCornerShape(10.dp))
+                          .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                      contentAlignment = Alignment.Center,
+                    ) {
+                      Icon(
+                        imageVector = Icons.Rounded.Storage,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp),
+                      )
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column {
+                      Text(
+                        strings.localStorage,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                      )
+                      Text(
+                        text =
+                          "${formatBytes(uiState.storageStats.booksSizeBytes)} · ${if (isFa) "کش" else "Cache"} ${formatBytes(uiState.storageStats.epubCacheBytes)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                      )
+                    }
+                  }
+                  OutlinedButton(
+                    onClick = viewModel::clearEpubCache,
+                    shape = CircleShape,
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.testTag("clear_cache_button"),
+                  ) {
+                    Text(strings.clearCache, style = MaterialTheme.typography.labelMedium)
+                  }
+                }
+              }
+
+              // About ATLAS & Creator Links Card
+              AtlasGroupedCard(contentPadding = 16.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                  Text(
+                    text = strings.craftedBy,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                  )
+                  Text(
+                    text = strings.aboutBio,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  )
+                }
+
+                AtlasHairlineDivider()
+
+                CreatorLinkRow(
+                  icon = Icons.Rounded.Code,
+                  platform = "GitHub",
+                  handle = "github.com/AmirSenpai",
+                  testTag = "about_github_link",
+                  onClick = { openExternalUrl("https://github.com/AmirSenpai") },
+                )
+                CreatorLinkRow(
+                  icon = Icons.AutoMirrored.Rounded.Send,
+                  platform = "Telegram",
+                  handle = "@itsdekusenpai",
+                  testTag = "about_telegram_link",
+                  onClick = { openExternalUrl("https://t.me/itsdekusenpai") },
+                )
+                CreatorLinkRow(
+                  icon = Icons.Rounded.Language,
+                  platform = if (isFa) "وب‌سایت" else "Website",
+                  handle = "mrambrosia.ir",
+                  testTag = "about_website_link",
+                  onClick = { openExternalUrl("https://mrambrosia.ir") },
+                )
               }
             }
           }
         }
       }
     }
-  
-    
-}
+  }
 
-// Bilingual Changelog Dialog (v3.3 Build 10 + consolidated v3.2 with all former v6.0 features)
+  // Bilingual Changelog Dialog (v3.3 Build 10 + consolidated v3.2 with all former v6.0 features)
   if (showChangelogDialog) {
     AlertDialog(
       onDismissRequest = { showChangelogDialog = false },
