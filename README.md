@@ -11,7 +11,7 @@ ATLAS is a minimalist, Swiss-editorial native Android digital library, multi-for
 ### Monochrome Palette
 - **Light Theme:** Background `#F5F5F2`, Surface `#FFFFFF`, Primary `#111111`, Secondary `#777777`, Divider `#E6E6E2`, Muted `#EEEEEB`.
 - **Dark Theme:** Background `#111111`, Surface `#1B1B1B`, Primary `#F5F5F2`, Secondary `#999999`, Divider `#303030`, Muted `#242424`.
-- **Reading Surfaces:** Light (`#F5F5F2`), Warm Paper (`#F4ECDF`), Dark (`#111111`), and Pure Black (`#000000`).
+- **Reading Surfaces:** Six low-glare palettes — Paper, Sepia, Sage Mist, Charcoal, Dusk Blue, and AMOLED — with distinct text and control contrast.
 
 ### Typography & Bilingual RTL
 - **English:** Bundled `Inter` (`res/font/inter.ttf`) with generous editorial spacing.
@@ -28,7 +28,7 @@ ATLAS is a minimalist, Swiss-editorial native Android digital library, multi-for
   - **Home:** Wordmark + greeting, Continue Reading spotlight, Recently Added shelf, and 3-metric Reading Activity strip.
   - **Library:** Live search, format filter chips (`EPUB`, `PDF`, `TXT`, `MD`, `FB2`, `CBZ`, `AUDIOBOOK`), sorting, grid/list toggle, and SAF document/audiobook import.
   - **Collections:** Create, rename, delete collections, browse collection detail views, and assign/remove documents.
-  - **Profile:** Light/Dark appearance, 4 reading themes, reading preferences, English/Persian switcher, advanced settings/reminders/fonts, Writing Studio, Free Catalog, Statistics, storage management, and About ATLAS.
+  - **Profile:** Light/Dark appearance, 6 reading themes, reading preferences, English/Persian switcher, advanced settings/reminders/fonts, Writing Studio, Free Catalog, Statistics, storage management, and About ATLAS.
 - **Distraction-Free Reader (`ReaderScreen`):** Minimal monochrome `AtlasReaderToolbar` + Swiss bottom dock, highlights, bookmarks, TOC, in-book search, reading ruler, TTS, ambient soundscapes, and Reading Insights.
 
 ---
