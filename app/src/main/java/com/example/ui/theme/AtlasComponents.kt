@@ -80,13 +80,13 @@ fun AtlasRadioDot(
   Box(
     modifier =
       modifier
-        .size(22.dp)
-        .clip(CircleShape)
+        .size(20.dp)
+        .clip(RoundedCornerShape(5.dp))
         .background(haloBg)
         .border(
           width = if (selected) 2.dp else 1.5.dp,
           color = ringColor,
-          shape = CircleShape,
+          shape = RoundedCornerShape(5.dp),
         ),
     contentAlignment = Alignment.Center,
   ) {
@@ -127,7 +127,7 @@ fun AtlasRadioRow(
     modifier =
       modifier
         .fillMaxWidth()
-        .clip(RoundedCornerShape(16.dp))
+        .clip(RoundedCornerShape(8.dp))
         .background(bg)
         .clickable(role = Role.RadioButton, onClick = onClick)
         .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -227,10 +227,10 @@ fun AtlasToggleSwitch(
   Box(
     modifier =
       modifier
-        .size(width = 50.dp, height = 29.dp)
-        .clip(CircleShape)
+        .size(width = 48.dp, height = 28.dp)
+        .clip(RoundedCornerShape(8.dp))
         .background(trackColor)
-        .border(0.8.dp, borderColor, CircleShape)
+        .border(0.8.dp, borderColor, RoundedCornerShape(8.dp))
         .clickable(enabled = enabled, role = Role.Switch) { onCheckedChange(!checked) },
     contentAlignment = Alignment.CenterStart,
   ) {
@@ -238,9 +238,9 @@ fun AtlasToggleSwitch(
       modifier =
         Modifier
           .offset(x = thumbOffset)
-          .size(23.dp)
-          .shadow(elevation = 2.dp, shape = CircleShape)
-          .clip(CircleShape)
+          .size(22.dp)
+          .shadow(elevation = 2.dp, shape = RoundedCornerShape(6.dp))
+          .clip(RoundedCornerShape(6.dp))
           .background(Color.White),
     )
   }
@@ -275,7 +275,7 @@ fun AtlasSegmentedControl(
       val selected = idx == selectedIndex
       Surface(
         onClick = { onSelect(idx) },
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(8.dp),
         color = if (selected) activeSurfaceColor else Color.Transparent,
         shadowElevation = if (selected) 2.dp else 0.dp,
         border = if (selected) BorderStroke(0.8.dp, activeTextColor.copy(alpha = 0.25f)) else null,
@@ -490,7 +490,7 @@ fun AtlasGroupedCard(
 ) {
   Surface(
     modifier = modifier.fillMaxWidth(),
-    shape = RoundedCornerShape(22.dp),
+    shape = RoundedCornerShape(14.dp),
     color = containerColor,
     border = BorderStroke(1.dp, borderColor),
     shadowElevation = 0.5.dp,
