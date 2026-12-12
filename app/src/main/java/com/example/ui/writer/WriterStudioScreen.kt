@@ -105,6 +105,15 @@ fun WriterStudioScreen(
   val snackbarHostState = remember { SnackbarHostState() }
 
   var showCreateDialog by remember { mutableStateOf(false) }
+  var searchQuery by remember { mutableStateOf("") }
+  var studioFilter by remember { mutableIntStateOf(0) }
+  val visibleManuscripts = remember(uiState.manuscripts, searchQuery, studioFilter) {
+    uiState.manuscripts.filter { item ->
+      val matchesQuery = searchQuery.isBlank() || item.book.title.contains(searchQuery, true) || item.book.author.contains(searchQuery, true)
+      val matchesFilter = when (studioFilter) { 1 -> item.book.publishedBookId.isNullOrBlank(); 2 -> !item.book.publishedBookId.isNullOrBlank(); else -> true }
+      matchesQuery && matchesFilter
+    }
+  }
   var pendingDeleteBook by remember { mutableStateOf<WriterBookEntity?>(null) }
   var coverStudioBook by remember { mutableStateOf<WriterBookEntity?>(null) }
 
@@ -253,6 +262,31 @@ fun WriterStudioScreen(
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.navigationBars),
           ) {
+            item {
+              OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                modifier = Modifier.fillMaxWidth().testTag("studio_search"),
+                singleLine = true,
+                label = { Text(if (isFa) "جستجوی دست‌نوشته‌ها" else "Search manuscripts") },
+              )
+            }
+            item {
+              Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val filters = if (isFa) listOf("همه", "پیش‌نویس", "منتشرشده") else listOf("All", "Drafts", "Published")
+                filters.forEachIndexed { index, label ->
+                  val selected = studioFilter == index
+                  Surface(
+                    shape = RoundedCornerShape(50),
+                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.clip(RoundedCornerShape(50)).clickable { studioFilter = index }.testTag("studio_filter_$index"),
+                  ) {
+                    Text(label, style = MaterialTheme.typography.labelMedium, color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp))
+                  }
+                }
+              }
+            }
             // Writer summary metrics banner
             item {
               val totalWords = uiState.manuscripts.sumOf { it.totalWords }
@@ -292,7 +326,7 @@ fun WriterStudioScreen(
               }
             }
 
-            items(uiState.manuscripts, key = { it.book.id }) { item ->
+            items(visibleManuscripts, key = { it.book.id }) { item ->
               ManuscriptCard(
                 summary = item,
                 isFa = isFa,
