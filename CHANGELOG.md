@@ -2,7 +2,31 @@
 
 ATLAS was previously named PageNest. Historical release entries retain their original product naming for accuracy.
 
-All notable releases, features, engine upgrades, and bug fixes from **v1.0** through **v6.0** (`ir.pagenest.mrambrosia`).
+All notable releases, features, engine upgrades, and bug fixes from **v1.0** through **v6.1**.
+
+---
+
+## v6.1 (Build 11) — Reading Comfort & Settings Refresh
+
+### English
+- **Six refined reading themes:** Paper, Sepia, Sage Mist, Charcoal, Dusk Blue, and AMOLED. Each palette uses a distinct low-glare background, readable text contrast, and coordinated reader controls; legacy saved theme identifiers remain compatible.
+- **Reading theme previews:** Replaced tiny color dots with six readable preview tiles showing sample typography and the active palette name.
+- **Settings visual refresh:** Reduced oversized capsule styling, introduced restrained corner radii, custom compact radio indicators, and clearer selected states across settings controls.
+- **Unified settings navigation:** Kept profile shortcuts and advanced preferences in one settings destination with General, Reading, Reminders, and Advanced tabs.
+- **Daily reading goal control:** Exposed the daily goal directly in settings with a bounded 5–240 minute range.
+- **Support and Pro presentation:** Clarified the independent-development support message and separated the Pro upgrade from the optional Tip Jar flow.
+- **Writing Studio usability:** Added manuscript search and All / Drafts / Published filters.
+- **Accessibility polish:** Improved small-label legibility and touch-target sizing.
+
+### فارسی
+- **شش تم مطالعه بازطراحی‌شده:** کاغذی، سپیا، سبز مریم‌گلی، ذغالی، آبی گرگ‌ومیش و آمولد؛ هرکدام با پس‌زمینه کم‌خیرگی، کنتراست خوانا و کنترل‌های هماهنگ. شناسه‌های ذخیره‌شده قبلی حفظ شده‌اند تا تنظیمات کاربران از بین نرود.
+- **پیش‌نمایش واقعی تم‌ها:** به‌جای نقطه‌های رنگی کوچک، شش کارت پیش‌نمایش با نمونه متن و نام تم اضافه شد.
+- **بازطراحی ظاهر تنظیمات:** کاهش حالت کپسولی و گردی بیش‌ازحد، گوشه‌های کنترل‌شده، رادیوباتن اختصاصی و وضعیت انتخاب واضح‌تر.
+- **یکپارچه‌سازی تنظیمات:** دسترسی به میان‌برهای پروفایل و تنظیمات پیشرفته در یک صفحه با زبانه‌های عمومی، مطالعه، یادآورها و پیشرفته.
+- **تنظیم هدف مطالعه روزانه:** امکان تعیین هدف بین ۵ تا ۲۴۰ دقیقه از داخل تنظیمات.
+- **بهبود بخش حمایت و نسخه حرفه‌ای:** توضیح روشن‌تر درباره حمایت از توسعه مستقل و تفکیک ارتقای Pro از حمایت اختیاری.
+- **بهبود استودیو نویسندگی:** جستجوی دست‌نوشته‌ها و فیلتر همه، پیش‌نویس‌ها و منتشرشده‌ها.
+- **بهبود دسترس‌پذیری:** خوانایی بهتر متن‌های کوچک و افزایش اندازه نواحی لمس.
 
 ---
 
