@@ -289,7 +289,7 @@ fun AtlasDocumentCard(
               Modifier
                 .align(Alignment.TopEnd)
                 .padding(6.dp)
-                .size(26.dp)
+                .size(48.dp)
                 .clip(RoundedCornerShape(4.dp))
                 .clickable(onClick = onMoreClick),
           ) {
