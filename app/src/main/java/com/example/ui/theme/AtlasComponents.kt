@@ -95,7 +95,7 @@ fun AtlasRadioDot(
         modifier =
           Modifier
             .size(dotSize)
-            .clip(CircleShape)
+            .clip(RoundedCornerShape(3.dp))
             .background(activeColor),
       )
     }
@@ -175,7 +175,7 @@ fun AtlasRadioRow(
     }
     if (!trailingBadge.isNullOrBlank()) {
       Surface(
-        shape = RoundedCornerShape(999.dp),
+        shape = RoundedCornerShape(8.dp),
         color = activeColor.copy(alpha = 0.13f),
       ) {
         Text(
