@@ -46,7 +46,7 @@ object SwissPalette {
   val LightBackground = Color(0xFFF5F5F2)
   val LightSurface = Color(0xFFFFFFFF)
   val LightPrimary = Color(0xFF111111)
-  val LightSecondary = Color(0xFF777777)
+  val LightSecondary = Color(0xFF666666)
   val LightDivider = Color(0xFFE6E6E2)
   val LightMutedSurface = Color(red = 0xEE, green = 0xEE, blue = 0xEB)
 
@@ -202,8 +202,8 @@ private fun buildSwissTypography(isPersian: Boolean): Typography {
       TextStyle(
         fontFamily = family,
         fontWeight = FontWeight.Normal,
-        fontSize = 10.sp,
-        lineHeight = 14.sp,
+        fontSize = 11.sp,
+        lineHeight = 15.sp,
         letterSpacing = if (isPersian) 0.sp else 0.6.sp,
       ),
   )
