@@ -54,9 +54,9 @@ enum class ReadingThemeMode(
   PAPER("Cream", "کرم", false),
   SEPIA("Sepia", "سپیا", false),
   SAGE_MIST("Sage Mist", "سبز ملایم", false),
-  DARK("Dark", "تیره", true),
+  DARK("Charcoal", "ذغالی", true),
   AMOLED("AMOLED", "آمولد", true),
-  NIGHT_BW("Night B&W", "سیاه‌وسفید", true),
+  NIGHT_BW("Dusk Blue", "آبی گرگ‌ومیش", true),
 }
 
 enum class ReadingLayoutMode(
