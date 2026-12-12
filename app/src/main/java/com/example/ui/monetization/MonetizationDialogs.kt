@@ -93,7 +93,7 @@ fun TipJarDialog(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
       ) {
         Surface(
-          shape = CircleShape,
+          shape = RoundedCornerShape(8.dp),
           color = MaterialTheme.colorScheme.primaryContainer,
           modifier = Modifier.size(38.dp),
         ) {
@@ -170,13 +170,13 @@ fun TipJarDialog(
         if (!isProUnlocked) {
           HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
           Surface(
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(10.dp),
             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
             modifier =
               Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(10.dp))
                 .clickable {
                   onDismiss()
                   onOpenProDialog()
@@ -219,7 +219,7 @@ fun TipJarDialog(
               onMarkSupported()
               onDismiss()
             },
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(8.dp),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier.fillMaxWidth().testTag("tip_jar_already_supported_button"),
           ) {
@@ -261,13 +261,13 @@ private fun TipLinkCard(
   onClick: () -> Unit,
 ) {
   Surface(
-    shape = RoundedCornerShape(14.dp),
+    shape = RoundedCornerShape(10.dp),
     color = MaterialTheme.colorScheme.surfaceVariant,
     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     modifier =
       Modifier
         .fillMaxWidth()
-        .clip(RoundedCornerShape(14.dp))
+        .clip(RoundedCornerShape(10.dp))
         .clickable(onClick = onClick)
         .testTag("tip_link_${option.id}"),
   ) {
@@ -347,7 +347,7 @@ fun PageNestProDialog(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
       ) {
         Surface(
-          shape = CircleShape,
+          shape = RoundedCornerShape(8.dp),
           color = MaterialTheme.colorScheme.primaryContainer,
           modifier = Modifier.size(38.dp),
         ) {
@@ -383,7 +383,7 @@ fun PageNestProDialog(
       ) {
         if (isProUnlocked) {
           Surface(
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(10.dp),
             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
             modifier = Modifier.fillMaxWidth(),
@@ -451,7 +451,7 @@ fun PageNestProDialog(
           if (MonetizationConfig.PRO_PURCHASE_URL_IRAN.isNotBlank()) {
             Button(
               onClick = { openUrl(MonetizationConfig.PRO_PURCHASE_URL_IRAN) },
-              shape = RoundedCornerShape(14.dp),
+              shape = RoundedCornerShape(10.dp),
               colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
               contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
               modifier = Modifier.fillMaxWidth().testTag("pro_upgrade_iran_button"),
@@ -481,7 +481,7 @@ fun PageNestProDialog(
           if (MonetizationConfig.PRO_PURCHASE_URL_GLOBAL.isNotBlank()) {
             OutlinedButton(
               onClick = { openUrl(MonetizationConfig.PRO_PURCHASE_URL_GLOBAL) },
-              shape = RoundedCornerShape(14.dp),
+              shape = RoundedCornerShape(10.dp),
               border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
               contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
               modifier = Modifier.fillMaxWidth().testTag("pro_upgrade_global_button"),
@@ -540,7 +540,7 @@ fun PageNestProDialog(
                   focusedBorderColor = MaterialTheme.colorScheme.primary,
                   unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
                 ),
-              shape = RoundedCornerShape(12.dp),
+              shape = RoundedCornerShape(8.dp),
               modifier = Modifier.weight(1f).testTag("pro_supporter_code_input"),
             )
             Button(
@@ -554,7 +554,7 @@ fun PageNestProDialog(
                 }
               },
               enabled = supporterCode.isNotBlank(),
-              shape = RoundedCornerShape(12.dp),
+              shape = RoundedCornerShape(8.dp),
               modifier = Modifier.height(50.dp).testTag("pro_activate_code_button"),
             ) {
               Text(strings.proRedeemAction)
