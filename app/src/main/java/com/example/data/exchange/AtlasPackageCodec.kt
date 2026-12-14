@@ -112,7 +112,7 @@ object AtlasPackageCodec {
             "The package contains an unexpected file path."
           }
           if (name.startsWith("library/")) safeArchivePath(name)
-          require(entry.size in 0..MAX_SINGLE_FILE_BYTES) { "A package file exceeds the allowed size." }
+          require(entry.size >= 0L && entry.size <= MAX_SINGLE_FILE_BYTES) { "A package file exceeds the allowed size." }
           totalBytes += entry.size
           require(totalBytes <= MAX_TOTAL_BYTES) { "The package is too large to import safely." }
         }
@@ -134,7 +134,7 @@ object AtlasPackageCodec {
         val bytes = zip.getInputStream(entry).use { it.readBounded(MAX_SINGLE_FILE_BYTES) }
         tables[name] = decodeRows(bytes, columns)
       }
-      entries.filterKeys { it.startsWith("library/") }.forEach { (name, entry) ->
+      entries.filter { (name, entry) -> name.startsWith("library/") && !entry.isDirectory }.forEach { (name, entry) ->
         val safeName = safeArchivePath(name)
         files[safeName] = zip.getInputStream(entry).use { it.readBounded(MAX_SINGLE_FILE_BYTES) }
       }
