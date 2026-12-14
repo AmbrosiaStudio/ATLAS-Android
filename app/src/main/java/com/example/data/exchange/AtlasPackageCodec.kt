@@ -66,7 +66,7 @@ object AtlasPackageCodec {
   }
 
   fun write(destination: File, data: PackageData) {
-    require(destination.fileName.toString().endsWith(".atlaspack", ignoreCase = true)) {
+    require(destination.name.endsWith(".atlaspack", ignoreCase = true)) {
       "ATLAS packages must use the .atlaspack extension."
     }
     require(data.tables.keys == tableColumns.keys) { "All seven package tables must be supplied." }
@@ -89,7 +89,7 @@ object AtlasPackageCodec {
     require(source.isFile) { "The ATLAS package file does not exist." }
     val tables = linkedMapOf<String, List<List<String>>>()
     val files = linkedMapOf<String, ByteArray>()
-    ZipFile(source.toFile()).use { zip ->
+    ZipFile(source).use { zip ->
       val entries = linkedMapOf<String, ZipEntry>()
       val enumeration = zip.entries()
       var count = 0
