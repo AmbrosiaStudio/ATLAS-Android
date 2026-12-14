@@ -1,10 +1,9 @@
 package com.example.data.exchange
 
-import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.nio.charset.StandardCharsets
-import java.nio.file.Files
-import java.nio.file.Path
+import java.io.File
+import java.io.FileOutputStream
 import java.util.Base64
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
@@ -66,7 +65,7 @@ object AtlasPackageCodec {
     }.toList()
   }
 
-  fun write(destination: Path, data: PackageData) {
+  fun write(destination: File, data: PackageData) {
     require(destination.fileName.toString().endsWith(".atlaspack", ignoreCase = true)) {
       "ATLAS packages must use the .atlaspack extension."
     }
@@ -75,8 +74,8 @@ object AtlasPackageCodec {
     data.libraryFiles.keys.forEach { path ->
       require(safeArchivePath(path).startsWith("library/")) { "Library files must be inside library/." }
     }
-    Files.createDirectories(destination.toAbsolutePath().parent)
-    ZipOutputStream(BufferedOutputStream(Files.newOutputStream(destination))).use { zip ->
+    destination.absoluteFile.parentFile?.mkdirs()
+    ZipOutputStream(BufferedOutputStream(FileOutputStream(destination))).use { zip ->
       put(zip, MANIFEST, "format=$FORMAT\nversion=$VERSION\nencoding=base64url-tsv\n".toByteArray(StandardCharsets.UTF_8))
       tableColumns.forEach { (name, columns) ->
         put(zip, "data/$name", encodeRows(data.tables[name].orEmpty(), columns))
@@ -86,8 +85,8 @@ object AtlasPackageCodec {
   }
 
   /** Fully reads and validates the archive before returning any data to the caller. */
-  fun read(source: Path): PackageData {
-    require(Files.isRegularFile(source)) { "The ATLAS package file does not exist." }
+  fun read(source: File): PackageData {
+    require(source.isFile) { "The ATLAS package file does not exist." }
     val tables = linkedMapOf<String, List<List<String>>>()
     val files = linkedMapOf<String, ByteArray>()
     ZipFile(source.toFile()).use { zip ->
