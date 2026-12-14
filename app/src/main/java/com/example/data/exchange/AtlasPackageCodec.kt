@@ -4,7 +4,7 @@ import java.io.BufferedOutputStream
 import java.nio.charset.StandardCharsets
 import java.io.File
 import java.io.FileOutputStream
-import java.util.Base64
+import android.util.Base64
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
@@ -40,11 +40,11 @@ object AtlasPackageCodec {
   )
 
   fun encodeField(value: String): String =
-    Base64.getUrlEncoder().withoutPadding().encodeToString(value.toByteArray(StandardCharsets.UTF_8))
+    Base64.encodeToString(value.toByteArray(StandardCharsets.UTF_8), Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
 
   fun decodeField(value: String): String =
     try {
-      String(Base64.getUrlDecoder().decode(value), StandardCharsets.UTF_8)
+      String(Base64.decode(value, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP), StandardCharsets.UTF_8)
     } catch (error: IllegalArgumentException) {
       throw IllegalArgumentException("The package contains invalid Base64 data.", error)
     }
