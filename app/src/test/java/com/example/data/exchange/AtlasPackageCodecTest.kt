@@ -1,6 +1,6 @@
 package com.example.data.exchange
 
-import java.nio.file.Files
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -22,9 +22,9 @@ class AtlasPackageCodecTest {
 
   @Test
   fun packageRoundTripsAllRequiredTablesAndLibraryFiles() {
-    val directory = Files.createTempDirectory("atlas-package-test")
+    val directory = File.createTempDir(prefix = "atlas-package-test")
     try {
-      val destination = directory.resolve("backup.atlaspack")
+      val destination = File(directory, "backup.atlaspack")
       val tables = AtlasPackageCodec.tableColumns.mapValues { emptyList<List<String>>() }.toMutableMap()
       tables["books.tsv"] = listOf(
         listOf("book-1", "Title", "Author", "EPUB", "library/book.epub", "1700000000000", "")
@@ -35,7 +35,7 @@ class AtlasPackageCodecTest {
       assertEquals(original.tables, restored.tables)
       assertTrue(restored.libraryFiles.getValue("library/book.epub").contentEquals(byteArrayOf(1, 2, 3)))
     } finally {
-      directory.toFile().deleteRecursively()
+      directory.deleteRecursively()
     }
   }
 
